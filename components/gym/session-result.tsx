@@ -1,7 +1,9 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
-import { Trophy, TrendingUp, ArrowUp, RotateCcw, Check, AlertTriangle } from "lucide-react"
+import { Trophy, TrendingUp, ArrowUp, RotateCcw, Check, AlertTriangle, HelpCircle } from "lucide-react"
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 
 interface SetLog {
   set: number
@@ -22,15 +24,28 @@ interface SessionResultProps {
   onAddWeight: (increase: number) => void
 }
 
-export function SessionResult({ 
-  exercise, 
-  weight, 
-  unit, 
-  sets, 
-  onNewSession, 
+export function SessionResult({
+  exercise,
+  weight,
+  unit,
+  sets,
+  onNewSession,
   onRepeat,
   onAddWeight
 }: SessionResultProps) {
+  const [firstSessionBanner, setFirstSessionBanner] = useState(false)
+
+  useEffect(() => {
+    if (!localStorage.getItem('hci-first-session-seen')) {
+      setFirstSessionBanner(true)
+    }
+  }, [])
+
+  const dismissFirstSessionBanner = () => {
+    localStorage.setItem('hci-first-session-seen', '1')
+    setFirstSessionBanner(false)
+  }
+
   const totalReps = sets.reduce((sum, s) => sum + s.reps, 0)
   const avgPeakVelocity = sets.length > 0 
     ? sets.reduce((sum, s) => sum + s.peakVelocity, 0) / sets.length 
@@ -71,7 +86,22 @@ export function SessionResult({
           </p>
         </header>
 
-          {/* Main Stats */}
+          {/* First session banner */}
+        {firstSessionBanner && (
+          <div className="flex-shrink-0 flex items-center justify-between gap-2 px-3 py-2 mb-2 border-2 border-primary bg-primary/10">
+            <p className="text-xs font-semibold text-foreground">
+              First session complete! Tap ? icons to learn what each metric means.
+            </p>
+            <button
+              onClick={dismissFirstSessionBanner}
+              className="text-[10px] font-black uppercase tracking-wide border border-border px-2 py-1 hover:bg-secondary transition-colors flex-shrink-0"
+            >
+              DISMISS
+            </button>
+          </div>
+        )}
+
+        {/* Main Stats */}
         <div className="flex-1 min-h-0 overflow-y-auto space-y-3 scrollbar-hide" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
           {/* Performance Consistency Banner */}
           {isConsistent ? (
@@ -81,29 +111,33 @@ export function SessionResult({
                 "noise-overlay"
               )}
             >
-              <div className="relative z-10 flex items-center gap-3">
-                <div className="p-2 bg-success/20 border-2 border-success flex-shrink-0">
-                  <TrendingUp className="h-6 w-6 text-success" strokeWidth={2} />
+              <div className="relative z-10 space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-success/20 border-2 border-success flex-shrink-0">
+                    <TrendingUp className="h-6 w-6 text-success" strokeWidth={2} />
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-xs font-bold uppercase tracking-wider text-success">
+                      CONSISTENT PERFORMANCE
+                    </p>
+                    <p className="text-lg font-black uppercase text-foreground">
+                      {"YOU'VE EARNED IT"}
+                    </p>
+                  </div>
                 </div>
-                
-                <div className="flex-1">
-                  <p className="text-xs font-bold uppercase tracking-wider text-success">
-                    CONSISTENT PERFORMANCE
+
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-success mb-1">
+                    YOUR NEXT MOVE:
                   </p>
-                  <p className="text-lg font-black uppercase text-foreground">
-                    {"YOU'VE EARNED IT"}
-                  </p>
-                </div>
-                
-                <button
-                  onClick={() => onAddWeight(suggestedIncrease)}
-                  className="flex items-center gap-1.5 px-3 py-2 bg-success text-success-foreground hover:bg-success/90 active:scale-95 transition-all"
-                >
-                  <ArrowUp className="h-4 w-4" strokeWidth={3} />
-                  <span className="text-sm font-black uppercase">
+                  <button
+                    onClick={() => onAddWeight(suggestedIncrease)}
+                    className="w-full py-4 text-xl font-black uppercase tracking-wide flex items-center justify-center gap-2 bg-success text-success-foreground hover:bg-success/90 active:scale-[0.98] transition-all"
+                  >
+                    <ArrowUp className="h-6 w-6" strokeWidth={3} />
                     +{suggestedIncrease}{unit.toUpperCase()}
-                  </span>
-                </button>
+                  </button>
+                </div>
               </div>
             </div>
           ) : (
@@ -118,7 +152,6 @@ export function SessionResult({
                   <div className="p-2 bg-warning/20 border-2 border-warning flex-shrink-0">
                     <AlertTriangle className="h-6 w-6 text-warning" strokeWidth={2} />
                   </div>
-                  
                   <div className="flex-1">
                     <p className="text-xs font-bold uppercase tracking-wider text-warning">
                       FATIGUE DETECTED
@@ -128,17 +161,19 @@ export function SessionResult({
                     </p>
                   </div>
                 </div>
-                
-                <div className="pl-[52px] space-y-1.5">
-                  <div className="flex items-center gap-2">
+
+                <div className="pl-[52px] space-y-2">
+                  {/* Primary action — highlighted */}
+                  <div className="flex items-center gap-2 p-2 border border-warning bg-warning/10">
                     <span className="w-1.5 h-1.5 bg-warning flex-shrink-0" />
-                    <p className="text-sm font-semibold text-foreground">
+                    <p className="text-sm font-black text-foreground uppercase">
                       Lower weight by {suggestedIncrease}-{suggestedIncrease * 2}{unit.toUpperCase()} next session
                     </p>
                   </div>
+                  {/* Secondary action */}
                   <div className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 bg-warning flex-shrink-0" />
-                    <p className="text-sm font-semibold text-foreground">
+                    <span className="w-1.5 h-1.5 bg-warning/50 flex-shrink-0" />
+                    <p className="text-sm font-semibold text-muted-foreground">
                       Take 48-72 hours rest before training this muscle group
                     </p>
                   </div>
@@ -160,8 +195,18 @@ export function SessionResult({
             </div>
             
             <div className="p-3 border bg-card text-center">
-              <p className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
+              <p className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-center gap-0.5">
                 AVG LOSS
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="cursor-pointer">
+                      <HelpCircle className="h-2.5 w-2.5 inline ml-0.5" />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-[220px] text-center">
+                    Velocity loss measures how much slower your last rep was vs your fastest rep in each set. Under 10% = excellent, 10-20% = normal fatigue, over 20% = too heavy or too tired.
+                  </TooltipContent>
+                </Tooltip>
               </p>
               <span className={cn(
                 "text-xl font-black scoreboard-number block",

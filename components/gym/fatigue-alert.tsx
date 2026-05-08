@@ -13,7 +13,7 @@ interface FatigueAlertProps {
 export function FatigueAlert({ show, velocityLoss, onDismiss }: FatigueAlertProps) {
   const [visible, setVisible] = useState(false)
   const [fadeOut, setFadeOut] = useState(false)
-  
+
   const handleDismiss = useCallback(() => {
     setFadeOut(true)
     setTimeout(() => {
@@ -22,17 +22,22 @@ export function FatigueAlert({ show, velocityLoss, onDismiss }: FatigueAlertProp
       onDismiss()
     }, 300)
   }, [onDismiss])
-  
+
   useEffect(() => {
     if (show) {
       setVisible(true)
       setFadeOut(false)
-      
+
+      // Haptic vibration alert
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        navigator.vibrate([200, 100, 200, 100, 400])
+      }
+
       // Auto-dismiss after 4 seconds
       const timer = setTimeout(() => {
         handleDismiss()
       }, 4000)
-      
+
       return () => clearTimeout(timer)
     }
   }, [show, handleDismiss])
@@ -60,15 +65,19 @@ export function FatigueAlert({ show, velocityLoss, onDismiss }: FatigueAlertProp
         />
         
         <h2 className="text-4xl font-black uppercase tracking-tight text-[#dc2626] warning-flash mb-2">
-          {"YOU'RE FADING"}
+          STOP LIFTING
         </h2>
-        
+
         <p className="text-7xl font-black text-foreground scoreboard-number slam-in leading-none mb-4">
           -{velocityLoss.toFixed(0)}%
         </p>
-        
-        <p className="text-2xl font-black uppercase text-foreground tracking-wide mb-8">
-          RACK IT.
+
+        <p className="text-2xl font-black uppercase text-foreground tracking-wide mb-2">
+          RACK THE WEIGHT NOW
+        </p>
+
+        <p className="text-base font-semibold text-muted-foreground text-center mb-8">
+          Your rep speed dropped {velocityLoss.toFixed(0)}% — this signals muscle fatigue
         </p>
         
         {/* Dismiss hint */}

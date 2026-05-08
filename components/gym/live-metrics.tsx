@@ -1,6 +1,8 @@
 "use client"
 
 import { cn } from "@/lib/utils"
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
+import { HelpCircle } from "lucide-react"
 
 interface LiveMetricsProps {
   currentSet: number
@@ -51,12 +53,44 @@ export function LiveMetrics({
         variant="default"
       />
       
-      {/* Velocity Loss */}
-      <MetricCard
-        label="LOSS"
-        value={`${velocityLoss.toFixed(0)}%`}
-        variant={velocityLoss > 20 ? "warning" : velocityLoss > 10 ? "caution" : "success"}
-      />
+      {/* Velocity Loss — inline with tooltip */}
+      {(() => {
+        const lossVariant: "warning" | "caution" | "success" = velocityLoss > 20 ? "warning" : velocityLoss > 10 ? "caution" : "success"
+        return (
+          <div
+            className={cn(
+              "px-2 py-1.5 border bg-card text-center",
+              lossVariant === "warning" && "border-warning bg-warning/5 warning-flash",
+              lossVariant === "caution" && "border-warning/50 bg-warning/5",
+              lossVariant === "success" && "border-success bg-success/5"
+            )}
+          >
+            <p className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground flex items-center justify-center gap-0.5">
+              LOSS
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="cursor-pointer">
+                    <HelpCircle className="h-2.5 w-2.5 inline ml-0.5" />
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-[220px] text-center">
+                  Velocity loss = (peak speed − last rep speed) ÷ peak speed × 100. Above 20% means your muscles are fatiguing. Example: if your first rep was 0.8 m/s and your last was 0.63 m/s, that&apos;s a 21% drop.
+                </TooltipContent>
+              </Tooltip>
+            </p>
+            <span
+              className={cn(
+                "text-base font-black scoreboard-number slam-in block",
+                lossVariant === "warning" && "text-warning",
+                lossVariant === "caution" && "text-warning",
+                lossVariant === "success" && "text-success"
+              )}
+            >
+              {velocityLoss.toFixed(0)}%
+            </span>
+          </div>
+        )
+      })()}
     </div>
   )
 }

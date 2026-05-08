@@ -8,7 +8,7 @@ import { ProgressBanner } from "./progress-banner"
 import { FatigueAlert } from "./fatigue-alert"
 import { SessionResult } from "./session-result"
 import { cn } from "@/lib/utils"
-import { ArrowLeft, Play, Square, RotateCcw } from "lucide-react"
+import { ArrowLeft, Play, CheckSquare, RotateCcw } from "lucide-react"
 
 interface TrainingConfig {
   exercise: string
@@ -36,10 +36,17 @@ interface SetLog {
 interface TrainingDashboardProps {
   config: TrainingConfig
   onBack: () => void
-  onAddWeight: (increase: number) => void
+  onAddWeight: (increase: number, unit: "kg" | "lbs") => void
+  weightIncrease?: number | null
+  onClearWeightIncrease?: () => void
 }
 
 export function TrainingDashboard({ config, onBack, onAddWeight }: TrainingDashboardProps) {
+  const triggerHaptic = () => {
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate([200, 100, 200, 100, 400])
+    }
+  }
   const [velocityData, setVelocityData] = useState<VelocityDataPoint[]>([])
   const [setLogs, setSetLogs] = useState<SetLog[]>([])
   const [currentSet, setCurrentSet] = useState(1)
@@ -48,6 +55,7 @@ export function TrainingDashboard({ config, onBack, onAddWeight }: TrainingDashb
   const [showFatigueAlert, setShowFatigueAlert] = useState(false)
   const [currentVelocityLoss, setCurrentVelocityLoss] = useState(0)
   const [showProgressBanner, setShowProgressBanner] = useState(false)
+  const [autoEnding, setAutoEnding] = useState(false)
 
   // Calculate metrics
   const peakVelocity = velocityData.length > 0 
@@ -91,6 +99,7 @@ export function TrainingDashboard({ config, onBack, onAddWeight }: TrainingDashb
       
       if (loss > 20) {
         setShowFatigueAlert(true)
+        triggerHaptic()
       }
     }
   }, [isActive, currentRep, config.reps, currentSet, currentSetPeak, velocityData.length])
@@ -124,13 +133,26 @@ export function TrainingDashboard({ config, onBack, onAddWeight }: TrainingDashb
       console.log("[v0] Triggering fatigue alert!")
       setCurrentVelocityLoss(25)
       setShowFatigueAlert(true)
+      triggerHaptic()
     }
   }, [isActive, currentSet, currentRep, config.exercise, config.weight, config.unit])
+
+  // Auto-complete set when all reps are done
+  useEffect(() => {
+    if (!isActive || currentRep < config.reps || currentRep === 0) return
+    setAutoEnding(true)
+    const timer = setTimeout(() => {
+      completeSet()
+    }, 800)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isActive, currentRep])
 
   // Complete set
   const completeSet = () => {
     if (currentSetData.length === 0) return
-    
+    setAutoEnding(false)
+
     const setLog: SetLog = {
       set: currentSet,
       reps: currentSetData.length,
@@ -181,7 +203,7 @@ export function TrainingDashboard({ config, onBack, onAddWeight }: TrainingDashb
         sets={setLogs}
         onNewSession={onBack}
         onRepeat={resetSession}
-        onAddWeight={onAddWeight}
+        onAddWeight={(increase) => onAddWeight(increase, config.unit)}
       />
     )
   }
@@ -293,6 +315,11 @@ export function TrainingDashboard({ config, onBack, onAddWeight }: TrainingDashb
                   style={{ width: `${(currentRep / config.reps) * 100}%` }}
                 />
               </div>
+              {autoEnding && (
+                <p className="text-[10px] font-black uppercase tracking-widest text-warning animate-pulse text-center">
+                  AUTO ENDING SET...
+                </p>
+              )}
             </div>
           )}
 
@@ -316,6 +343,7 @@ export function TrainingDashboard({ config, onBack, onAddWeight }: TrainingDashb
             ) : (
               <button
                 onClick={completeSet}
+                title="End current set and log results"
                 className={cn(
                   "flex-1 py-3 text-lg font-black uppercase tracking-wide",
                   "border-2 border-warning bg-warning text-warning-foreground",
@@ -323,8 +351,8 @@ export function TrainingDashboard({ config, onBack, onAddWeight }: TrainingDashb
                   "flex items-center justify-center gap-2"
                 )}
               >
-                <Square className="h-5 w-5" fill="currentColor" />
-                RACK IT
+                <CheckSquare className="h-5 w-5" fill="currentColor" />
+                END SET
               </button>
             )}
           </div>
