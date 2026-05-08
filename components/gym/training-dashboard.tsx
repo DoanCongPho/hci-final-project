@@ -283,7 +283,7 @@ export function TrainingDashboard({ config, onBack, onAddWeight }: TrainingDashb
               {velocityData.length > 0 ? (
                 <VelocityChart
                   data={velocityData}
-                  peakVelocity={peakVelocity}
+                  peakVelocity={currentSetPeak > 0 ? currentSetPeak : peakVelocity}
                   fatigueThreshold={20}
                 />
               ) : (
