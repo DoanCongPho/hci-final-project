@@ -22,7 +22,7 @@ const steps = [
     title: "WHAT IS VELOCITY LOSS?",
     Icon: TrendingDown,
     iconColor: "text-warning",
-    body: "Velocity loss compares your last rep's speed to your fastest rep. Example: if your first rep was 0.80 m/s and your last was 0.63 m/s, you've lost 21% velocity — a sign of fatigue.",
+    body: "Velocity loss = (peak velocity − current rep velocity) ÷ peak velocity × 100. It measures how much slower each rep is compared to the fastest (peak) rep in the same set. Example: peak rep 0.80 m/s, last rep 0.63 m/s → 21% loss — a sign of fatigue.",
     extra: "loss-visual",
   },
   {
